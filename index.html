@@ -99,6 +99,7 @@
           <p class="scratch-secret" id="gift-secret-text"></p>
           <p class="scratch-hint" id="gift-hint"></p>
         </div>
+        <button class="scratch-fallback" id="gift-reveal-now" type="button"></button>
       </div>
     </div>
   </section>
@@ -145,8 +146,8 @@
     <h2 class="section-title" id="wall-title"></h2>
     <p class="ft-sub" id="wall-hint"></p>
     <div class="wall-actions">
-      <label class="wall-upload-btn" for="wall-file">+ Add a photo</label>
-      <input type="file" id="wall-file" accept="image/*" style="display:none" />
+      <button class="wall-upload-btn" id="wall-upload-btn" type="button">+ Add a photo</button>
+      <input type="file" id="wall-file" accept="image/*" class="sr-file" />
       <span class="wall-count" id="wall-count"></span>
     </div>
     <p class="wall-empty" id="wall-empty"></p>

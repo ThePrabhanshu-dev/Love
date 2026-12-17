@@ -23,7 +23,8 @@
     love: {
       giftTitle: "A letter sealed with love 💌",
       giftKicker: "Tap the envelope to open it",
-      giftHint: "Tap the envelope, then scratch to reveal",
+      giftHint: "Scratch the foil to reveal 💌",
+      giftReveal: "Or just tap here to reveal",
       giftSecret:
         "Every letter I have ever written to you was really a love letter " +
         "that I was too afraid to call a love letter. This one has your name on it.",
@@ -43,6 +44,7 @@
       wallEmpty: "No photos yet. Be the first to pin one 📸",
       wallCaption: "Write a caption…",
       wallRemove: "Remove",
+      wallUpload: "+ Add a photo",
       statsTitle: "Live stats 📊",
       statsTime: "Time on this page",
       statsVisits: "Your visits",
@@ -55,7 +57,8 @@
     friend: {
       giftTitle: "A letter sealed with friendship 💌",
       giftKicker: "Tap the envelope to open it",
-      giftHint: "Tap the envelope, then scratch to reveal",
+      giftHint: "Scratch the foil to reveal 💌",
+      giftReveal: "Or just tap here to reveal",
       giftSecret:
         "Some friendships are quiet on the outside and enormous on the inside. " +
         "This page is the enormous part, made just for you.",
@@ -75,6 +78,7 @@
       wallEmpty: "No photos yet. Be the first to pin one 📸",
       wallCaption: "Write a caption…",
       wallRemove: "Remove",
+      wallUpload: "+ Add a photo",
       statsTitle: "Live stats 📊",
       statsTime: "Time on this page",
       statsVisits: "Your visits",
@@ -135,6 +139,35 @@
   }
   function isLove() { return VARIANT === "love"; }
 
+  /* Copy text to the clipboard, with a fallback for browsers that block
+     the async Clipboard API (insecure contexts, denied permission, etc). */
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () {
+        return legacyCopy(text);
+      });
+    }
+    return legacyCopy(text);
+  }
+  function legacyCopy(text) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        ok ? resolve() : reject(new Error("copy-unavailable"));
+      } catch (e) { reject(e); }
+    });
+  }
+
   /* -------------------------------------------------------------------
      1. Scratch-to-reveal gift envelope
      ------------------------------------------------------------------- */
@@ -162,19 +195,21 @@
     var paintRatio = 0;
 
     function sizeCanvas() {
-      var rect = card.getBoundingClientRect();
+      // The canvas is absolutely positioned over the card's padding box, so it
+      // must be measured with the card's client box (not the border box).
+      var w = card.clientWidth;
+      var h = card.clientHeight;
+      if (!w || !h) return;
       var dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.round(rect.width * dpr));
-      canvas.height = Math.max(1, Math.round(rect.height * dpr));
-      canvas.style.width = rect.width + "px";
-      canvas.style.height = rect.height + "px";
+      canvas.style.width = w + "px";
+      canvas.style.height = h + "px";
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      paintFoil();
+      paintFoil(w, h);
     }
 
-    function paintFoil() {
-      var rect = card.getBoundingClientRect();
-      var w = rect.width, h = rect.height;
+    function paintFoil(w, h) {
       var g = ctx.createLinearGradient(0, 0, w, h);
       g.addColorStop(0, cssVar("--rose", "#e0a8a2"));
       g.addColorStop(0.5, cssVar("--wine", "#5c1626"));
@@ -202,16 +237,25 @@
       ctx.fillText(isLove() ? "❤" : "🤝", w / 2, h / 2);
     }
 
+    var lastX = null, lastY = null;
+
     function scratchAt(x, y) {
       ctx.globalCompositeOperation = "destination-out";
-      ctx.lineWidth = 34;
+      ctx.lineWidth = 48;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.strokeStyle = "rgba(0,0,0,1)";
       ctx.beginPath();
-      ctx.moveTo(x - 1, y - 1);
-      ctx.lineTo(x + 1, y + 1);
+      if (lastX === null) {
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 0.01, y);
+      } else {
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(x, y);
+      }
       ctx.stroke();
+      lastX = x;
+      lastY = y;
       ctx.globalCompositeOperation = "source-over";
       checkReveal();
     }
@@ -220,13 +264,16 @@
     function checkReveal() {
       if (revealed) return;
       var now = Date.now();
-      if (now - lastCheck < 120) return;
+      if (now - lastCheck < 110) return;
       lastCheck = now;
-      var step = 12;
+      var step = 8;
       var cleared = 0, total = 0;
       var cw = canvas.width;
       var ch = canvas.height;
-      var data = ctx.getImageData(0, 0, cw, ch).data;
+      var data;
+      try {
+        data = ctx.getImageData(0, 0, cw, ch).data;
+      } catch (e) { return; }
       for (var y = 0; y < ch; y += step) {
         for (var x = 0; x < cw; x += step) {
           total++;
@@ -234,12 +281,18 @@
         }
       }
       paintRatio = total ? cleared / total : 0;
-      if (paintRatio > 0.42) {
-        revealed = true;
-        canvas.classList.add("revealed");
-        celebrate();
-        toast(isLove() ? "Your message is revealed ❤️" : "Your message is revealed 🤝");
-      }
+      if (paintRatio > 0.22) reveal();
+    }
+
+    function reveal() {
+      if (revealed) return;
+      revealed = true;
+      canvas.classList.add("revealed");
+      card.classList.add("revealed");
+      var fb = $("gift-reveal-now");
+      if (fb) fb.classList.remove("show");
+      celebrate();
+      toast(isLove() ? "Your message is revealed ❤️" : "Your message is revealed 🤝");
     }
 
     function localPoint(evt) {
@@ -249,6 +302,8 @@
 
     canvas.addEventListener("pointerdown", function (e) {
       drawing = true;
+      lastX = null;
+      lastY = null;
       canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
       var p = localPoint(e);
       scratchAt(p.x, p.y);
@@ -260,7 +315,7 @@
       scratchAt(p.x, p.y);
       e.preventDefault();
     });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+    ["pointerup", "pointercancel"].forEach(function (ev) {
       canvas.addEventListener(ev, function () { drawing = false; });
     });
 
@@ -271,10 +326,24 @@
       setTimeout(function () {
         sizeCanvas();
       }, 700);
+      // Safety net: if scratching is not obvious enough, offer a one-tap reveal
+      setTimeout(function () {
+        var fb = $("gift-reveal-now");
+        if (fb && !revealed) fb.classList.add("show");
+      }, 9000);
       try {
         var m = $("music-toggle");
         if (m && m.getAttribute("aria-pressed") !== "true" && CFG.music) m.click();
       } catch (e) { /* noop */ }
+    }
+
+    var fallbackBtn = $("gift-reveal-now");
+    if (fallbackBtn) {
+      fallbackBtn.textContent = C.giftReveal;
+      fallbackBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        reveal();
+      });
     }
 
     envelope.addEventListener("click", openEnvelope);
@@ -316,6 +385,13 @@
       var dot = make("span", "moment-stop");
       dot.style.left = (photos.length > 1 ? (i / (photos.length - 1)) * 100 : 50) + "%";
       dot.setAttribute("data-index", String(i));
+      dot.setAttribute("role", "button");
+      dot.setAttribute("tabindex", "0");
+      dot.setAttribute("aria-label", "Go to moment " + (i + 1));
+      dot.addEventListener("click", function () { render(i); });
+      dot.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); render(i); }
+      });
       if (stops) stops.appendChild(dot);
     });
 
@@ -350,7 +426,7 @@
     var dragging = false;
     function onDown(e) {
       dragging = true;
-      rail.setPointerCapture && rail.setPointerCapture(e.pointerId);
+      try { rail.setPointerCapture && rail.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
       render(indexFromEvent(e));
       e.preventDefault();
     }
@@ -363,12 +439,22 @@
 
     rail.addEventListener("pointerdown", onDown);
     rail.addEventListener("pointermove", onMove);
-    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+    ["pointerup", "pointercancel"].forEach(function (ev) {
       rail.addEventListener(ev, onUp);
     });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
     rail.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowRight") { render(Math.min(photos.length - 1, current + 1)); e.preventDefault(); }
-      if (e.key === "ArrowLeft") { render(Math.max(0, current - 1)); e.preventDefault(); }
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        render(Math.min(photos.length - 1, current + 1));
+        e.preventDefault();
+      }
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        render(Math.max(0, current - 1));
+        e.preventDefault();
+      }
+      if (e.key === "Home") { render(0); e.preventDefault(); }
+      if (e.key === "End") { render(photos.length - 1); e.preventDefault(); }
     });
 
     render(0);
@@ -390,7 +476,6 @@
     var btn = $("secret-button");
     if (btn) btn.textContent = C.secretButton;
     var msg = $("secret-message");
-    if (msg) msg.textContent = C.secretMessage;
 
     var password = (CFG.secret && CFG.secret.password) || (isLove() ? "love" : "friend");
     var input = $("secret-input");
@@ -403,6 +488,8 @@
       if (value === String(password).toLowerCase()) {
         card.classList.remove("locked");
         card.classList.add("unlocked");
+        // The message is only injected once the lock is actually opened.
+        if (msg) msg.textContent = C.secretMessage;
         if (status) status.textContent = C.secretRight;
         celebrate();
         toast(isLove() ? "Unlocked ❤️" : "Unlocked 🤝");
@@ -438,8 +525,19 @@
     if (hint) hint.textContent = C.wallHint;
     var empty = $("wall-empty");
     var count = $("wall-count");
+    var uploadBtn = $("wall-upload-btn");
 
     var items = store("wall") || [];
+    if (empty) empty.textContent = C.wallEmpty;
+
+    /* The upload control is a real button that drives the hidden file input,
+       so it works with mouse, touch and keyboard alike. */
+    if (uploadBtn && file) {
+      uploadBtn.textContent = C.wallUpload;
+      uploadBtn.addEventListener("click", function () {
+        file.click();
+      });
+    }
 
     function render() {
       grid.innerHTML = "";
@@ -631,22 +729,29 @@
     if (share) {
       share.textContent = C.share;
       share.addEventListener("click", function () {
+        var url = window.location.href;
         var data = {
           title: document.title,
           text: document.title + " — made for you.",
-          url: window.location.href
+          url: url
         };
         if (navigator.share) {
-          navigator.share(data).catch(function () { /* cancelled */ });
+          navigator.share(data).catch(function (err) {
+            // The user cancelled the share sheet: don't copy behind their back.
+            if (err && err.name === "AbortError") return;
+            copyText(url).then(function () {
+              toast(C.shared);
+            }).catch(function () {
+              toast(url);
+            });
+          });
           return;
         }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(window.location.href).then(function () {
-            toast(C.shared);
-          }).catch(function () { toast(window.location.href); });
-          return;
-        }
-        toast(window.location.href);
+        copyText(url).then(function () {
+          toast(C.shared);
+        }).catch(function () {
+          toast(url);
+        });
       });
     }
   }
