@@ -72,6 +72,13 @@ const WORDS = {
         { src: "images/image4.jpg", caption: "Just you being you ❤️" },
         { src: "images/image5.jpg", caption: "Every moment with you is special" },
         { src: "images/image6.jpg", caption: "More memories waiting to be made..." }
+     ,
+        { src: "images/image7.jpg", caption: "A little moment worth keeping ❤️" },
+        { src: "images/image8.jpg", caption: "That day felt like a dream" },
+        { src: "images/image9.jpg", caption: "Always finding reasons to smile" },
+        { src: "images/image10.jpg", caption: "Simply happy together" },
+        { src: "images/image11.jpg", caption: "Every little adventure with you" },
+        { src: "images/image12.jpg", caption: "Good times never get old" }
       ]
     },
     timeline: {
@@ -129,6 +136,13 @@ const WORDS = {
         { src: "images/image4.jpg", caption: "Just you being you ❤️" },
         { src: "images/image5.jpg", caption: "Every moment with you is special" },
         { src: "images/image6.jpg", caption: "More memories waiting to be made..." }
+     ,
+        { src: "images/image7.jpg", caption: "A little moment worth keeping ❤️" },
+        { src: "images/image8.jpg", caption: "That day felt like a dream" },
+        { src: "images/image9.jpg", caption: "Always finding reasons to smile" },
+        { src: "images/image10.jpg", caption: "Simply happy together" },
+        { src: "images/image11.jpg", caption: "Every little adventure with you" },
+        { src: "images/image12.jpg", caption: "Good times never get old" }
       ]
     },
     timeline: {

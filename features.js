@@ -611,23 +611,14 @@
      ------------------------------------------------------------------- */
   var PLACES = [
     { name: "Delhi, India", lat: 28.6139, lon: 77.209 },
+    { name: "Jalgaon, Maharashtra", lat: 21.0077, lon: 75.5626 },
     { name: "Mumbai, India", lat: 19.076, lon: 72.8777 },
     { name: "Bengaluru, India", lat: 12.9716, lon: 77.5946 },
     { name: "Chennai, India", lat: 13.0827, lon: 80.2707 },
     { name: "Kolkata, India", lat: 22.5726, lon: 88.3639 },
     { name: "Hyderabad, India", lat: 17.385, lon: 78.4867 },
     { name: "Pune, India", lat: 18.5204, lon: 73.8567 },
-    { name: "Jaipur, India", lat: 26.9124, lon: 75.7873 },
-    { name: "Dubai, UAE", lat: 25.2048, lon: 55.2708 },
-    { name: "London, UK", lat: 51.5074, lon: -0.1278 },
-    { name: "New York, USA", lat: 40.7128, lon: -74.006 },
-    { name: "San Francisco, USA", lat: 37.7749, lon: -122.4194 },
-    { name: "Toronto, Canada", lat: 43.6532, lon: -79.3832 },
-    { name: "Singapore", lat: 1.3521, lon: 103.8198 },
-    { name: "Sydney, Australia", lat: -33.8688, lon: 151.2093 },
-    { name: "Paris, France", lat: 48.8566, lon: 2.3522 },
-    { name: "Berlin, Germany", lat: 52.52, lon: 13.405 },
-    { name: "Tokyo, Japan", lat: 35.6762, lon: 139.6503 }
+    { name: "Jaipur, India", lat: 26.9124, lon: 75.7873 }
   ];
 
   function haversine(a, b) {
@@ -700,7 +691,7 @@
         selB.appendChild(ob);
       });
       selA.value = "0";
-      selB.value = "9";
+      selB.value = "1";
 
       function updateDistance() {
         var a = PLACES[parseInt(selA.value, 10)];
